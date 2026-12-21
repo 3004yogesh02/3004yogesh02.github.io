@@ -7,11 +7,11 @@
 <meta name="theme-color" content="#18163f">
 <title>Yogesh Giri · Robotics Engineer</title>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=8">
 <script defer src="js/projects.js"></script>
 <script defer src="js/art.js"></script>
-<script defer src="js/media-local.js"></script>
-<script defer src="js/main.js"></script>
+<script defer src="js/media-local.js?v=8"></script>
+<script defer src="js/main.js?v=8"></script>
 <script defer src="js/birds.js"></script>
 <script defer src="js/skill-scenes.js"></script>
 <script defer src="js/courier.js"></script>
@@ -1272,6 +1272,18 @@
 </section>
 </main>
 <footer><a href="#home">Yogesh Giri</a><span>Made with code, curiosity &amp; mild bird chaos.</span><a href="#home">Home</a></footer>
-<dialog id="project-dialog" aria-labelledby="dialog-title"><div class="dialog-top"><div><p id="dialog-category" class="eyebrow"></p><h2 id="dialog-title"></h2></div><button id="close-dialog" class="close-button" aria-label="Close project" type="button">×</button></div><p id="dialog-description"></p><div id="dialog-tags" class="tags"></div><div class="gallery-heading"><h3>Project gallery</h3><p id="gallery-count"></p></div><div id="video-tabs" class="video-tabs" role="group" aria-label="Choose project media"></div><div id="video-area"></div><div id="media-caption" class="media-caption"></div><div id="dialog-links" class="contact-links"></div></dialog>
+<dialog id="project-dialog" aria-labelledby="dialog-title">
+  <header class="dialog-top"><div><p id="dialog-category" class="eyebrow"></p><h2 id="dialog-title"></h2></div><button id="close-dialog" class="close-button" aria-label="Close project" type="button" autofocus>×</button></header>
+  <div class="project-dialog-body">
+    <div class="project-details"><p id="dialog-description"></p><div id="dialog-tags" class="tags"></div><div id="dialog-links" class="contact-links"></div></div>
+    <section class="project-media" aria-label="Project media">
+      <div class="gallery-heading"><h3>Project gallery</h3><p id="gallery-count"></p></div>
+      <div id="video-tabs" class="video-tabs" role="group" aria-label="Choose project media"></div>
+      <div id="video-area" aria-busy="false"></div>
+      <div id="media-caption" class="media-caption"></div>
+      <div id="media-status" class="media-status" role="status" aria-live="polite"></div>
+    </section>
+  </div>
+</dialog>
 </body>
 </html>

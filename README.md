@@ -1,4 +1,4 @@
-# Yogesh Giri — Space Lab Portfolio V6
+# Yogesh Giri — Space Lab Portfolio V8
 
 A static GitHub Pages portfolio with three animated pages (Home, Projects, Contact), original rounded SVG birds, autonomous cartoon motion, and all 16 projects with 47 media entries.
 
@@ -13,7 +13,7 @@ Visit http://localhost:8000. There is no backend, npm, framework or build step.
 
 Locanam uses HTML5 video elements with direct MP4 sources. The video elements play muted and repeat in a loop. This portfolio uses the same native-video method whenever a local asset is installed. The gallery auto-plays the selected MP4 muted, loops it and lets the visitor play/pause, unmute, scrub and go fullscreen using their browser's video controls. The project cards retain the animated original artwork, and preview native clips on hover/focus.
 
-**The original Drive files are not included in the small source ZIP.** This revision retains the verified Drive links as a visibly labeled fallback so nothing disappears while you import the actual files. Download the shared Drive folder and run the included importer:
+**The original Drive files are not included in the small source ZIP.** This revision uses embedded Drive previews as a temporary fallback (without Drive-opening buttons) so nothing disappears while you import the actual files. Download the shared Drive folder and run the included importer:
 
 1. [Open your Projects folder](https://drive.google.com/drive/folders/12HLI7eW9wvHQPUUrr9QH_jpVXEiu7nAd) and choose Download all.
 2. Install Python 3 and FFmpeg (ensure `ffmpeg` and `ffprobe` are in PATH).
@@ -23,7 +23,7 @@ Locanam uses HTML5 video elements with direct MP4 sources. The video elements pl
 
    You can also point it at an extracted Projects folder. On Linux/macOS use the appropriate absolute path. Use `--dry-run` to list matched filenames without changing the site.
 
-4. The importer matches the existing 47 entries by filename (and folder where necessary), copies photos, converts videos to browser-friendly H.264/AAC MP4 with fast-start and reasonable size, and automatically writes `js/media-local.js`. Original files are left unchanged. All locally imported items take priority over Drive and do not open the Drive player.
+4. The importer matches the existing 47 entries by filename (and folder where necessary), optimizes photos to JPEG, converts videos to browser-friendly H.264/AAC MP4 with fast-start and reasonable size, and automatically writes `js/media-local.js`. Original files are left unchanged. All locally imported items take priority over Drive and do not open the Drive player.
 5. If any items are missing, the script prints them. Run the script again with any remaining sources. No need to manually edit 47 links.
 
 Alternatively, put a final MP4 in `assets/videos/` and map the corresponding ID in `js/media-local.js`:
@@ -68,3 +68,11 @@ All bird characters are original, layered SVG artwork. The three little characte
 The welding scene has a newly molded curved face shield with a tinted viewing window and a hinged cap. The eight skill birds are individually illustrated and animated: seated C++ coder, Python sorting-machine operator, ESP32 soldering chick, STM32 scope-tuning heron, ROS 2 rover pilot, Linux cable-pulling penguin, KiCad copper-routing architect, and MuJoCo bird balancing with a simulated robot. The familiar homepage bird artwork and hero chaos remain untouched.
 
 The contact courier uses a continuous 2.5D projected yaw rig with independent eyes, beak, body cross-section, legs, articulated wings and clipboard. It walks in, pivots toward the viewer, brings the form forward, points at the email three separate times, waves goodbye without text or speech, turns smoothly and exits. Motion respects pausing and reduced motion. The email remains plain selectable text. No external animation library or video is needed for these character scenes.
+
+## Literal skill tree (V7)
+The eight existing independently animated birds and hardware are mounted on the branches of one original illustrated tree. The desktop and mobile branch layouts share the same scene rigs; no cards or boxed miniatures remain. To update an existing V6 GitHub repository without touching imported videos, upload only `index.html`, `style.css` and `js/skill-scenes.js` from the V7 source or update ZIP, preserving paths.
+
+## Mobile media gallery (V8)
+The project gallery opens as a full-screen phone-friendly view with a sticky close control, horizontally scrolling media choices and large previous/next buttons. Native images and MP4 videos preserve their proportions and play inline on Android and iOS. Drive-opening buttons are removed. Drive previews are temporary fallbacks and may be blocked on mobile; import the real project files for reliable playback.
+
+**Update an existing repository:** extract the V8 update ZIP into the cloned repository, replacing the included files while preserving existing assets and `js/media-local.js`. Download your Projects folder from Drive, then follow the media import commands above. Commit and push the changed website files, generated local media, and media map. A cache version is automatically updated when importing.

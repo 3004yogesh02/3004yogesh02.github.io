@@ -47,7 +47,7 @@
     };
     const stop=()=>video.pause();video.addEventListener("playing",()=>video.classList.add("playing"));video.addEventListener("error",()=>video.classList.remove("playing"));
     nativePreviews.push({video,card,start,stop});
-    card.addEventListener("pointerenter",start);card.addEventListener("pointerleave",stop);card.addEventListener("focusin",start);card.addEventListener("focusout",stop);
+    card.addEventListener("pointerenter",e=>{if(e.pointerType!=="touch")start()});card.addEventListener("pointerleave",stop);card.addEventListener("focusin",start);card.addEventListener("focusout",stop);
   }
   const mediaSummary=(media)=>{
     const images=media.filter(isImage).length, videos=media.length-images;
@@ -80,100 +80,146 @@
   }
   filterProjects("All");
 
-  const dialog=$("project-dialog"), videoArea=$("video-area"), mediaCaption=$("media-caption");let lastFocus=null;
+  const dialog=$("project-dialog"), videoArea=$("video-area"), mediaCaption=$("media-caption"), mediaStatus=$("media-status");
+  let lastFocus=null, generation=0, selectedMedia=null, selectMedia=null, selectedIndex=0, mediaCount=0, previousScroll=0, loadTimer;
   function tagNodes(container, tags){container.replaceChildren(...(tags||[]).map(t=>{const el=document.createElement("span");el.textContent=t;return el}))}
   function link(container,label,url){const u=safeUrl(url);if(!u)return;const a=document.createElement("a");a.textContent=label;a.href=u;a.target="_blank";a.rel="noopener noreferrer";container.append(a);return a}
   const validDriveId=id=>/^[A-Za-z0-9_-]{10,}$/.test(String(id||""));
-  const driveView=id=>"https://drive.google.com/file/d/"+id+"/view";
   const drivePreview=id=>"https://drive.google.com/file/d/"+id+"/preview";
-  const driveThumbnail=id=>"https://drive.google.com/thumbnail?id="+encodeURIComponent(id)+"&sz=w1200";
+  const driveThumbnail=id=>"https://drive.google.com/thumbnail?id="+encodeURIComponent(id)+"&sz=w1600";
+  function clearMedia(){
+    generation++;clearTimeout(loadTimer);
+    videoArea.querySelectorAll("video").forEach(v=>{v.pause();v.removeAttribute("src");v.load()});
+    videoArea.replaceChildren();videoArea.className="";videoArea.setAttribute("aria-busy","false");mediaStatus.replaceChildren();
+  }
+  function setStatus(message, retry=false){
+    mediaStatus.replaceChildren();
+    if(message){const p=document.createElement("span");p.textContent=message;mediaStatus.append(p)}
+    if(retry){const button=document.createElement("button");button.type="button";button.textContent="Retry";button.addEventListener("click",()=>{if(selectedMedia)renderMedia(selectedMedia)});mediaStatus.append(button)}
+  }
+  function beginLoad(message){
+    videoArea.setAttribute("aria-busy","true");setStatus(message);
+    const current=generation;clearTimeout(loadTimer);
+    loadTimer=setTimeout(()=>{if(current===generation)setStatus("Still loading. Check your connection or retry.",true)},12000);
+  }
+  function finishLoad(message="",retry=false){clearTimeout(loadTimer);videoArea.setAttribute("aria-busy","false");setStatus(message,retry)}
+  function unavailable(message){
+    videoArea.replaceChildren();
+    const empty=document.createElement("div");empty.className="empty-video";
+    const strong=document.createElement("strong");strong.textContent=message;empty.append(strong);videoArea.append(empty);
+    finishLoad("This media could not be displayed.",true);
+  }
   function showFrame(m,src,isPhoto=false){
-    const frame=document.createElement("iframe");frame.src=src;frame.title=(m.title||"Project media")+(isPhoto?" photo viewer":" video player");
+    videoArea.replaceChildren();
+    const frame=document.createElement("iframe");
+    frame.title=(m.title||"Project media")+(isPhoto?" photo viewer":" video player");
     frame.className=isPhoto?"photo-frame":"video-frame";
     frame.allow="autoplay; encrypted-media; fullscreen; picture-in-picture";
     frame.referrerPolicy="strict-origin-when-cross-origin";frame.allowFullscreen=true;
-    videoArea.appendChild(frame);return frame;
+    const current=generation;
+    beginLoad("Loading preview…");
+    frame.addEventListener("load",()=>{if(current===generation&&videoArea.contains(frame))finishLoad(m.type.startsWith("drive-")?"Preview not loading? Try again.":"",m.type.startsWith("drive-"))});
+    frame.addEventListener("error",()=>{if(current===generation&&videoArea.contains(frame))unavailable("Preview unavailable.")});
+    frame.src=src;videoArea.appendChild(frame);
+  }
+  function showImage(m,src,onError){
+    const image=document.createElement("img");image.alt=m.title||"Project photo";image.className="gallery-photo";
+    const current=generation;
+    beginLoad("Loading photo…");
+    const active=()=>current===generation&&videoArea.contains(image);
+    image.addEventListener("load",()=>{if(active())finishLoad()},{once:true});
+    image.addEventListener("error",()=>{if(active())onError()},{once:true});
+    videoArea.append(image);image.src=src;
+  }
+  function showNativeVideo(m,src,onError){
+    const video=document.createElement("video");
+    const auto=!reduceMotion.matches&&!document.body.classList.contains("motion-paused");
+    video.controls=true;video.muted=true;video.defaultMuted=true;video.loop=true;
+    video.playsInline=true;video.setAttribute("playsinline","");video.setAttribute("webkit-playsinline","");video.preload="metadata";video.autoplay=auto;
+    video.title=m.title||"Project video";video.setAttribute("aria-label",video.title);
+    if(safeUrl(m.poster,true))video.poster=m.poster;
+    const current=generation;const active=()=>current===generation&&videoArea.contains(video);
+    beginLoad("Loading video…");
+    video.addEventListener("loadedmetadata",()=>{
+      if(!active())return;
+      if(video.videoWidth&&video.videoHeight)video.style.setProperty("--media-ratio",video.videoWidth+" / "+video.videoHeight);
+      finishLoad();
+      if(auto&&dialog.open)video.play().catch(()=>{});
+    },{once:true});
+    video.addEventListener("error",()=>{if(active())onError()},{once:true});
+    videoArea.append(video);video.src=src;
   }
   function renderMedia(m){
-    videoArea.replaceChildren();
+    clearMedia();selectedMedia=m;
     const src=localSrc(m);
-    // First priority: self-hosted native videos/photos. No Drive iframe when imported.
+    // Native files are always the first choice; a remote preview is a last resort.
     if(src){
-      if(isImage(m)){
-        const image=document.createElement("img");image.src=src;image.alt=m.title||"Project photo";image.className="gallery-photo";videoArea.append(image);
-        image.addEventListener("error",()=>{if(videoArea.contains(image)){videoArea.replaceChildren();showMediaFallback(m)}},{once:true});return;
-      }
-      const video=document.createElement("video");
-      video.controls=true;video.muted=true;video.defaultMuted=true;video.autoplay=!reduceMotion.matches&&!document.body.classList.contains("motion-paused");video.loop=true;video.playsInline=true;video.preload="metadata";video.src=src;video.title=m.title||"Project video";
-      if(safeUrl(m.poster,true))video.poster=m.poster;
-      video.addEventListener("error",()=>{if(videoArea.contains(video)){videoArea.replaceChildren();showMediaFallback(m)}},{once:true});
-      videoArea.appendChild(video);return;
+      const fallback=()=>{clearMedia();showMediaFallback(m)};
+      if(isImage(m))showImage(m,src,fallback);
+      else showNativeVideo(m,src,fallback);
+      return;
     }
     showMediaFallback(m);
   }
   function showMediaFallback(m){
     if(m.type==="drive-video"&&validDriveId(m.id)){
-      // Existing source remains available until original MP4 is imported; clearly shown as a fallback.
-      const note=document.createElement("p");note.className="media-fallback";note.textContent="Drive preview · the original MP4 has not been imported yet.";
-      videoArea.append(note);showFrame(m,drivePreview(m.id),false);return;
+      showFrame(m,drivePreview(m.id),false);return;
     }
     if(m.type==="drive-image"&&validDriveId(m.id)){
-      const image=document.createElement("img");image.className="gallery-photo";
-      image.alt=m.title||"Project photo";image.src=driveThumbnail(m.id);
-      image.addEventListener("error",()=>{if(videoArea.contains(image)){videoArea.replaceChildren();showFrame(m,drivePreview(m.id),true)}},{once:true});
-      videoArea.appendChild(image);return;
-    }
-    if(m.type==="image"&&safeUrl(m.src,true)){
-      const image=document.createElement("img");image.className="gallery-photo";image.src=m.src;image.alt=m.title||"Project photo";videoArea.appendChild(image);return;
-    }
-    if(m.type==="file"&&safeUrl(m.src,true)){
-      const video=document.createElement("video");video.controls=true;video.playsInline=true;video.preload="metadata";video.src=m.src;if(safeUrl(m.poster,true))video.poster=m.poster;video.title=m.title||"Project video";
-      video.addEventListener("error",()=>{videoArea.innerHTML='<div class="empty-video"><strong>Video couldn’t load</strong><p>Check that the video file is present at the configured path.</p></div>'},{once:true});
-      videoArea.appendChild(video);return;
+      showImage(m,driveThumbnail(m.id),()=>showFrame(m,drivePreview(m.id),true));return;
     }
     if((m.type==="youtube"&&/^[A-Za-z0-9_-]{11}$/.test(m.id))||(m.type==="vimeo"&&/^[0-9]+$/.test(m.id))){
-      showFrame(m,m.type==="youtube"?"https://www.youtube-nocookie.com/embed/"+m.id:"https://player.vimeo.com/video/"+m.id);return;
+      showFrame(m,m.type==="youtube"?"https://www.youtube-nocookie.com/embed/"+m.id+"?playsinline=1":"https://player.vimeo.com/video/"+m.id);return;
     }
-    videoArea.innerHTML='<div class="empty-video"><strong>Media configuration is incomplete.</strong></div>';
+    unavailable("Media unavailable.");
   }
   function openProject(p){
-    lastFocus=document.activeElement;
+    if(dialog.open)return;
+    lastFocus=document.activeElement;previousScroll=window.scrollY;
     $("dialog-title").textContent=p.title;$("dialog-category").textContent=p.category;$("dialog-description").textContent=p.description;
     tagNodes($("dialog-tags"),p.tags);
-    const tabs=$("video-tabs");tabs.replaceChildren();$("dialog-links").replaceChildren();mediaCaption.replaceChildren();
-    if(p.folder && getMedia(p).some(m=>!localSrc(m)))link($("dialog-links"),"Open project folder in Drive",p.folder);
-    (p.links||[]).forEach(l=>link($("dialog-links"),l.title,l.url));
-    const media=getMedia(p);$("gallery-count").textContent=mediaSummary(media);
-    if(media.length===0){
-      videoArea.innerHTML='<div class="empty-video"><strong>Project footage coming soon</strong></div>';
-    }else{
-      let selected=0;
-      media.forEach((m,i)=>{
-        const b=document.createElement("button");b.type="button";b.textContent=(isImage(m)?"▧ ":"▶ ")+(m.title||(isImage(m)?"Photo ":"Video ")+(i+1));b.title=m.name||m.title||"";b.addEventListener("click",()=>select(i));tabs.appendChild(b);
-      });
-      function select(i){
-        selected=i;
-        [...tabs.children].forEach((t,j)=>{t.classList.toggle("active",i===j);t.setAttribute("aria-pressed",String(i===j))});
-        const m=media[i];renderMedia(m);mediaCaption.replaceChildren();
-        const text=document.createElement("div");const title=document.createElement("strong");title.textContent=m.title||"Media "+(i+1);const file=document.createElement("small");file.textContent=(i+1)+" of "+media.length+(m.name?" · "+m.name:"");text.append(title,file);mediaCaption.appendChild(text);
+    const tabs=$("video-tabs");tabs.replaceChildren();$("dialog-links").replaceChildren();mediaCaption.replaceChildren();clearMedia();
+    // Preserve non-Drive project links, without any Drive folder or original-file buttons.
+    (p.links||[]).filter(l=>{try{return !/(^|\.)drive\.google\.com$/i.test(new URL(l.url).hostname)}catch{return false}}).forEach(l=>link($("dialog-links"),l.title,l.url));
+    const media=getMedia(p);mediaCount=media.length;$("gallery-count").textContent=mediaSummary(media);
+    const focusTab=i=>{
+      const tab=tabs.children[i];if(!tab)return;
+      const offset=tab.getBoundingClientRect().left-tabs.getBoundingClientRect().left+tabs.scrollLeft;
+      if(offset<tabs.scrollLeft)tabs.scrollLeft=offset;
+      else if(offset+tab.offsetWidth>tabs.scrollLeft+tabs.clientWidth)tabs.scrollLeft=offset+tab.offsetWidth-tabs.clientWidth;
+    };
+    selectMedia=i=>{
+      if(i<0||i>=media.length||!dialog.open)return;
+      selectedIndex=i;
+      [...tabs.children].forEach((t,j)=>{t.classList.toggle("active",i===j);t.setAttribute("aria-pressed",String(i===j))});focusTab(i);
+      const m=media[i];renderMedia(m);mediaCaption.replaceChildren();
+      const text=document.createElement("div");const title=document.createElement("strong");title.textContent=m.title||"Media "+(i+1);
+      const count=document.createElement("small");count.textContent=(i+1)+" of "+media.length;text.append(title,count);mediaCaption.append(text);
+      if(media.length>1){
         const controls=document.createElement("div");controls.className="media-actions";
-        if(media.length>1){
-          const prev=document.createElement("button");prev.type="button";prev.textContent="‹";prev.setAttribute("aria-label","Previous media");prev.disabled=i===0;prev.addEventListener("click",()=>select(selected-1));
-          const next=document.createElement("button");next.type="button";next.textContent="›";next.setAttribute("aria-label","Next media");next.disabled=i===media.length-1;next.addEventListener("click",()=>select(selected+1));
-          controls.append(prev,next);
-        }
-        if(m.type.startsWith("drive-")&&validDriveId(m.id)&&!localSrc(m))link(controls,"Open original",driveView(m.id));
-        mediaCaption.appendChild(controls);
+        const prev=document.createElement("button");prev.type="button";prev.textContent="‹";prev.setAttribute("aria-label","Previous media");prev.disabled=i===0;prev.addEventListener("click",()=>selectMedia(selectedIndex-1));
+        const next=document.createElement("button");next.type="button";next.textContent="›";next.setAttribute("aria-label","Next media");next.disabled=i===media.length-1;next.addEventListener("click",()=>selectMedia(selectedIndex+1));
+        controls.append(prev,next);mediaCaption.append(controls);
       }
-      select(0);
-    }
+    };
+    media.forEach((m,i)=>{
+      const b=document.createElement("button");b.type="button";b.textContent=(isImage(m)?"▧ ":"▶ ")+(m.title||(isImage(m)?"Photo ":"Video ")+(i+1));
+      b.title=m.name||m.title||"";b.setAttribute("aria-pressed","false");b.addEventListener("click",()=>selectMedia(i));tabs.appendChild(b);
+    });
     nativePreviews.forEach(v=>v.stop());
-    dialog.showModal();
-    dialog.scrollTop=0;
+    document.body.classList.add("project-dialog-open");
+    dialog.showModal();dialog.scrollTop=0;tabs.scrollLeft=0;
+    // Mount only once the modal is visible, avoiding zero-size mobile players.
+    if(media.length)selectMedia(0);
+    else videoArea.innerHTML='<div class="empty-video"><strong>Project footage coming soon</strong></div>';
   }
   $("close-dialog").addEventListener("click",()=>dialog.close());
   dialog.addEventListener("click",e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}});
-  dialog.addEventListener("close",()=>{videoArea.replaceChildren();mediaCaption.replaceChildren();lastFocus?.focus()});
+  dialog.addEventListener("keydown",e=>{if(e.target.matches("video,iframe,input,textarea")||e.altKey||e.ctrlKey||e.metaKey)return;
+    if(e.key==="ArrowLeft"&&selectedIndex>0){e.preventDefault();selectMedia?.(selectedIndex-1)}
+    if(e.key==="ArrowRight"&&selectedIndex<mediaCount-1){e.preventDefault();selectMedia?.(selectedIndex+1)}
+  });
+  dialog.addEventListener("close",()=>{clearMedia();mediaCaption.replaceChildren();selectedMedia=null;selectMedia=null;document.body.classList.remove("project-dialog-open");lastFocus?.focus({preventScroll:true});window.scrollTo({top:previousScroll,behavior:"instant"})});
   const contact=$("contact-links"), profile=cfg.contact||{};
   const email=$("contact-email");
   if(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(profile.email||""))email.textContent=profile.email;
