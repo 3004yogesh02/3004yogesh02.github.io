@@ -14,9 +14,8 @@
   const beak=(x,y,c="#ffcd48",shadow="#e18b32",w=25,h=13)=>`<g transform="translate(${x} ${y})"><path d="M0-5Q${w*.63}-13 ${w-1}-3Q${w+6}9 ${w*.48}${h}L0 7Q-6 2 0-5Z" fill="${shadow}"/><path d="M0-8Q${w*.63}-16 ${w-1}-6Q${w+5}5 ${w*.48}8L0 3Q-5-2 0-8Z" fill="${c}"/><path d="M4-9q${w*.27}-4 ${w*.53}-1" fill="none" stroke="#ffe89d" stroke-width="2.5" stroke-linecap="round"/></g>`;
   const foot=(x,y,col="#ffd35b",w=16)=>`<path d="M${x-5} ${y-6}h${w}q6 0 6 4t-6 4h-${w+2}q-5 0-4-4t5-4Z" fill="${col}"/>`;
   const star=(x,y,col="#ffdd72")=>`<path d="M${x} ${y-7}l2 5 5 2-5 2-2 5-2-5-5-2 5-2Z" fill="${col}"/>`;
-  function backdrop(svg,wall,floor,accent,variant=0){
-    svg.innerHTML=`<rect width="250" height="146" rx="10" fill="${wall}"/><circle cx="${variant%2?205:48}" cy="35" r="${variant%3?40:56}" fill="${accent}" opacity=".14"/><path d="M0 127H250V146H0Z" fill="${floor}"/><path d="M0 127h250m-226 12h202" stroke="${accent}" opacity=".25" stroke-width="1.5"/><path d="M15 17h25M22 25h17" stroke="${accent}" stroke-width="3" opacity=".4" stroke-linecap="round"/>`;
-  }
+  // Transparent scene: the shared illustrated tree is the physical ground.
+  function backdrop(svg){svg.innerHTML="";}
   const turn=(n,x,y,a)=>set(n,{transform:`rotate(${a} ${x} ${y})`});
   const shift=(n,x,y)=>set(n,{transform:`translate(${x} ${y})`});
   const blinks=(t,offset=0)=>{const p=(t+offset)%4.1;return p<.16?.09+.91*Math.abs(Math.cos(p/.16*PI)):1;};
@@ -117,7 +116,7 @@
      whole chassis traverses while the wheels turn and the pilot balances. */
   function ros(svg){
     backdrop(svg,"#344978","#48618c","#9cbaee",4);
-    G(svg,{},'<path d="M0 94q46-31 91-10 42-35 84-15 35-23 75 7v51H0Z" fill="#405d88"/><path d="M10 140h230" stroke="#b4a3de" stroke-width="3" stroke-linecap="round" stroke-dasharray="11 10"/><path d="M21 116v-21m-7 4 7-5 8 5m190 17v-21m-7 4 7-5 8 5" stroke="#8dc7de" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>');
+    G(svg,{},'<path d="M10 140h230" stroke="#b4a3de" stroke-width="3" stroke-linecap="round" stroke-dasharray="11 10"/><path d="M21 116v-21m-7 4 7-5 8 5m190 17v-21m-7 4 7-5 8 5" stroke="#8dc7de" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>');
     const rover=G(svg,{},'<ellipse cx="0" cy="8" rx="66" ry="7" fill="#263c69" opacity=".6"/><rect x="-65" y="-33" width="130" height="31" rx="12" fill="#647ecf"/><rect x="-57" y="-37" width="114" height="19" rx="8" fill="#b6caf1"/><path d="M17-33h36" stroke="#d9e5f9" stroke-width="3" stroke-linecap="round"/><circle cx="44" cy="-18" r="7" fill="#365590"/><circle cx="44" cy="-18" r="3.5" fill="#7cf1d5"/><path d="M53-35v-26" stroke="#f5c564" stroke-width="4.5" stroke-linecap="round"/><circle cx="53" cy="-61" r="4.3" fill="#ffdf82"/>');
     const wheels=[-43,42].map(x=>G(rover,{transform:`translate(${x} -1)`},'<g class="wheel"><circle r="15" fill="#282b52"/><circle r="10" fill="#53649d"/><path d="M0-11v22M-11 0h22" stroke="#91a5dc" stroke-width="3.2" stroke-linecap="round"/><circle r="4.5" fill="#c5c8ed"/></g>'));
     const driver=G(rover,{transform:"translate(-10 -34)"},`<path d="M-23-20q-27-7-27 8 15 5 26 5Z" fill="#c35a56"/><path d="M-36-19Q-33-42-10-48 18-53 36-32 46-6 9-4-24 4-36-19Z" fill="#f28e55"/><path d="M5-40q27 7 28 23 0 16-14 13-7-8-14-36Z" fill="#ffcc7c"/><path d="M-20-13 2-1m11-11 12 11" stroke="#f7c064" stroke-width="7" stroke-linecap="round"/>${foot(-2,0)}${foot(25,0,"#f2ac49")}`);
@@ -142,6 +141,7 @@
     backdrop(svg,"#3b3765","#554579","#a497d7",5);
     G(svg,{},'<rect x="159" y="17" width="77" height="112" rx="9" fill="#66649b"/><rect x="166" y="24" width="63" height="98" rx="5" fill="#2e315b"/><g fill="#4d4c80"><rect x="172" y="30" width="51" height="21" rx="4"/><rect x="172" y="55" width="51" height="21" rx="4"/><rect x="172" y="80" width="51" height="21" rx="4"/></g><path d="M179 38h28m-28 25h28m-28 25h28" stroke="#8d8cc3" stroke-width="3" stroke-linecap="round"/><rect x="174" y="107" width="19" height="10" rx="3" fill="#171d3b"/><path d="M200 107h18" stroke="#aaa1d6" stroke-width="3" stroke-linecap="round"/><path d="M167 130v7m61-7v7" stroke="#9894c5" stroke-width="5" stroke-linecap="round"/>');
     const leds=[40,65,90].map(y=>mk(svg,"circle",{cx:217,cy:y,r:3.3,fill:"#756e9c"}));
+    G(svg,{},'<rect x="134" y="134" width="17" height="9" rx="3" fill="#6d6caa"/><path d="M138 138h9" stroke="#d2c5f8" stroke-width="2.2" stroke-linecap="round"/>');
     const cable=mk(svg,"path",{d:"",stroke:"#b8a6e0","stroke-width":4.4,fill:"none","stroke-linecap":"round"});
     const bird=G(svg,{},`<g class="penguin-feet"><path d="M-20-12v13m40-13v13" stroke="#eaa94a" stroke-width="8" stroke-linecap="round"/>${foot(-23,4,"#ffc75a",20)}${foot(20,4,"#ffcf5d",20)}</g><path d="M-40-29Q-47-59-30-77-31-106-1-109 31-111 35-83 52-63 47-31 46-3 4-3-32 0-40-29Z" fill="#282947"/><path d="M-34-80Q-25-103-6-103" stroke="#7068a2" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M-15-69Q0-84 21-65 44-42 30-17 17 0-7-7-32-14-26-40Z" fill="#f7eadc"/>${eye(17,-75,10,12)}${beak(30,-72,"#ffd15f","#e9a14a",26,10)}<path d="M-33-45q-16 18-2 27 11-1 18-16" fill="#3e3d66"/>`);
     const arm=mk(svg,"path",{fill:"#3d3c64",d:""});const plug=G(svg,{},'<rect x="-8" y="-5" width="16" height="10" rx="3" fill="#94a1d5"/><path d="M8-2.5h7m-7 5h7" stroke="#ffdb8d" stroke-width="2.5" stroke-linecap="round"/>');
@@ -149,7 +149,7 @@
     return t=>{
       const p=t%8.4,pull=pulse(p,.2,.6,2.9,3.5),connect=S(p,2.9,4.15),unplug=S(p,6.6,7.9),clip=connect*(1-unplug),hx=mix(116-9*pull,171,clip),hy=mix(97,113,clip),x=mix(72,95,clip)-9*pull*Math.sin(p*8);
       set(bird,{transform:`translate(${x} 126) scale(.93) rotate(${-13*pull+7*clip} 0 0)`});
-      set(cable,{d:`M${hx-3} ${hy}Q${hx-38} 139 112 139T142 146`});
+      set(cable,{d:`M${hx-3} ${hy}Q${hx-38} 139 112 137T142 139`});
       set(plug,{transform:`translate(${hx} ${hy}) rotate(${-12*(1-clip)})`});
       set(arm,{d:`M${x+16} 88 Q${x+26} 76 ${hx-8} ${hy-5}Q${hx+6} ${hy-3} ${hx+1} ${hy+5} Q${x+24} 113 ${x+8} 103  Z`});
       leds.forEach((n,i)=>set(n,{fill:p>4.2+i*.4&&p<7?"#85f2b9":"#756e9c"}));

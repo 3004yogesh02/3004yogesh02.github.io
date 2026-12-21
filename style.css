@@ -121,41 +121,41 @@ dialog[open]{animation:dialog-in .25s ease-out both}@keyframes dialog-in{from{op
 .workshop-intro h2{font-size:clamp(33px,3.8vw,57px);max-width:530px}
 .workshop-intro p{color:var(--muted);max-width:440px;font-size:clamp(16px,1.4vw,20px);margin-top:18px;line-height:1.55}
 .welding-scene{display:block;width:100%;height:auto;border:1px solid #7464b1;border-radius:25px;overflow:hidden;background:#2b245d;box-shadow:0 12px 38px #120f352f}
+/* A single illustrated skill-tree ecosystem, with working birds on its branches. */
 .skill-tree{margin-top:62px;padding-top:33px;border-top:1px solid #4b407b}
-.skill-tree>h2{text-align:center;margin-bottom:23px}
-.skill-root{position:relative;width:max-content;max-width:100%;margin:0 auto 36px;background:#45378f;border:1.5px solid #a498ee;border-radius:18px;padding:11px 23px;color:#fff0c9;font-weight:800;font-size:clamp(17px,1.6vw,22px);text-align:center;box-shadow:0 4px 0 #29235c;z-index:1}
-.skill-root::after{content:"";position:absolute;left:50%;top:100%;height:21px;width:2px;background:#a091de;transform:translateX(-50%)}
-.skill-branches{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:17px;position:relative}
-.skill-branches::before{content:"";position:absolute;top:-16px;height:2px;left:calc(12.5% - 3px);right:calc(12.5% - 3px);background:#8d7bce}
-.skill-branch{position:relative;min-width:0;border:1px solid #5e50a3;border-radius:18px;padding:12px;background:#2b255f}
-.skill-branch::before{content:"";position:absolute;top:-17px;height:16px;width:2px;left:50%;transform:translateX(-50%);background:var(--branch)}
-.skill-branch>h3{min-height:37px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:clamp(14px,1.47vw,20px);letter-spacing:-.025em;line-height:1.25;color:var(--branch);padding:2px 4px 9px}
-.skill-leaves{position:relative;display:grid;gap:13px}
-.skill-leaf{position:relative;min-width:0;margin:0;border:1px solid #6756a4;background:#201a4c;border-radius:12px;overflow:hidden;transition:border-color .24s,translate .24s,box-shadow .24s}
-.skill-leaf:hover{border-color:var(--branch);translate:0 -3px;box-shadow:0 6px 16px #15103255}
-.skill-leaf svg{width:100%;height:auto;display:block;background:#332767}
-.skill-leaf figcaption{border-top:1px solid #5b4d97;padding:8px 10px 10px;font-weight:800;font-size:clamp(17px,1.5vw,22px);line-height:1.15;color:var(--ink);letter-spacing:-.02em;display:flex;flex-direction:column;gap:4px}
-.skill-leaf figcaption span{font-size:clamp(12px,1vw,14px);font-weight:500;color:#ccc1eb;line-height:1.3;letter-spacing:0}
-
-@media(min-width:1150px){.skill-leaf figcaption{padding:10px 12px 12px}.skill-branch{padding:14px}.skill-tree{margin-top:68px}}
+.skill-tree>h2{text-align:center;margin-bottom:0}
+.skill-grove{position:relative;isolation:isolate;aspect-ratio:1120/1144;width:100%;max-width:1220px;margin:10px auto 0;overflow:hidden;container-type:inline-size}
+.tree-art{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:0;pointer-events:none}
+.tree-art--mobile{display:none}
+.tree-skill{margin:0;position:absolute;left:var(--dx);top:var(--dy);width:var(--dw);z-index:1;min-width:0}
+.tree-skill svg{width:100%;height:auto;display:block;overflow:visible;background:transparent}
+.tree-skill figcaption{display:flex;flex-direction:column;align-items:center;text-align:center;color:#fff4e2;font-weight:600;line-height:1.1;margin-top:-.45cqw;text-shadow:0 1px 2px #30203f;white-space:nowrap}
+.tree-skill figcaption strong{font-size:clamp(15px,1.8cqw,22px);font-weight:800;letter-spacing:-.015em}
+.tree-skill figcaption span{font-size:clamp(11px,1.13cqw,14px);color:#f2dce9;font-weight:600;margin-top:3px}
+.tree-root-label{position:absolute;z-index:2;left:50%;bottom:1.8%;transform:translateX(-50%);margin:0;text-align:center;white-space:nowrap;color:#ffdf88;font-size:clamp(14px,1.8cqw,22px);font-weight:800;letter-spacing:.012em;text-shadow:0 2px 4px #241b42}
+.tree-sprig{animation:branch-sway 4.8s ease-in-out infinite;animation-delay:var(--sway-delay)}
+@keyframes branch-sway{0%,100%{rotate:-3deg}50%{rotate:4deg}}
+.tree-firefly{animation:twinkle 3.7s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
+.tree-firefly:nth-of-type(3n){animation-delay:-1.5s}
 @media(max-width:860px){
-  .workshop-section{padding-block:45px 55px}.workshop-intro{grid-template-columns:1fr;gap:22px}
-  .workshop-intro p{max-width:650px}.welding-scene{max-width:760px}
-  .skill-branches{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 15px}
-  .skill-branches::before{left:25%;right:25%}.skill-branch:nth-child(n+3)::before{height:10px;top:-11px}
-  .skill-leaves{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-  .skill-leaf figcaption{padding:8px}.skill-leaf::after{display:none}
-  .skill-branch>h3{font-size:18px}
+ .workshop-section{padding-block:45px 55px}.workshop-intro{grid-template-columns:1fr;gap:22px}
+ .workshop-intro p{max-width:650px}.welding-scene{max-width:760px}
+}
+@media(max-width:740px){
+ .skill-grove{aspect-ratio:400/1952;max-width:440px;margin-top:9px}
+ .tree-art--desktop{display:none}.tree-art--mobile{display:block}
+ .tree-skill{left:var(--mx);top:var(--my);width:var(--mw)}
+ .tree-skill figcaption{margin-top:-.8cqw}
+ .tree-skill figcaption strong{font-size:clamp(15px,4.2cqw,21px)}
+ .tree-skill figcaption span{font-size:clamp(11px,3.05cqw,14px);margin-top:2px}
+ .tree-root-label{bottom:1.3%;font-size:clamp(14px,4.2cqw,19px)}
 }
 @media(max-width:600px){
-  .workshop-section{padding:34px 18px 45px}.workshop-intro h2{font-size:34px}
-  .workshop-intro p{margin-top:12px}.welding-scene{border-radius:17px}
-  .skill-tree{margin-top:32px;padding-top:25px}.skill-tree>h2{font-size:32px}
-  .skill-branches{gap:20px 10px}.skill-branch{padding:8px;border-radius:13px}
-  .skill-branch>h3{font-size:15px;min-height:35px;padding-inline:0}
-  .skill-leaves{grid-template-columns:1fr;gap:8px}
-  .skill-leaf figcaption{font-size:17px}.skill-leaf figcaption span{font-size:11px}
+ .workshop-section{padding:34px 18px 45px}.workshop-intro h2{font-size:34px}
+ .workshop-intro p{margin-top:12px}.welding-scene{border-radius:17px}
+ .skill-tree{margin-top:32px;padding-top:25px}.skill-tree>h2{font-size:32px}
 }
+@media(prefers-reduced-motion:reduce){.tree-sprig,.tree-firefly{animation:none!important}}
 
 /* Contact: the address is real selectable text, not an email button. */
 .contact-section{display:grid;grid-template-columns:minmax(0,.96fr) minmax(0,1.05fr);gap:10px;align-items:center;min-height:calc(100vh - 150px);padding-block:56px;padding-right:0}
