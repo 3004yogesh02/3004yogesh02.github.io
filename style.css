@@ -236,3 +236,28 @@ body.project-dialog-open{overflow:hidden;overscroll-behavior:none}
   #project-dialog .dialog-top{padding-top:8px;padding-bottom:8px}
   #video-area video,#video-area iframe,#video-area img.gallery-photo{max-height:65vh;max-height:65dvh}
 }
+
+/* V9: Drive's nested player is at least 300px tall even when its host is
+   narrower. Never crop it into a short 16:9 box on a phone. */
+@media (max-width:680px), (max-width:1024px) and (max-height:500px) and (orientation:landscape){
+  #video-area iframe.video-frame,
+  #video-area iframe.photo-frame{
+    aspect-ratio:auto;
+    height:clamp(340px,56vh,520px);
+    height:clamp(340px,56dvh,520px);
+    min-height:340px;
+    max-height:none;
+  }
+}
+
+/* Google Drive also enforces a 320px internal player width. On very
+   narrow phones give embedded media the full usable viewport width. */
+@media (max-width:359px){
+  #project-dialog{scrollbar-width:none}
+  #project-dialog::-webkit-scrollbar{display:none}
+  #video-area:has(iframe.video-frame),#video-area:has(iframe.photo-frame){
+    width:100vw;
+    margin-inline-start:calc(-1 * max(14px,env(safe-area-inset-left,0px)));
+    border-radius:0;
+  }
+}
