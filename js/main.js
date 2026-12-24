@@ -85,7 +85,7 @@
   function tagNodes(container, tags){container.replaceChildren(...(tags||[]).map(t=>{const el=document.createElement("span");el.textContent=t;return el}))}
   function link(container,label,url){const u=safeUrl(url);if(!u)return;const a=document.createElement("a");a.textContent=label;a.href=u;a.target="_blank";a.rel="noopener noreferrer";container.append(a);return a}
   const validDriveId=id=>/^[A-Za-z0-9_-]{10,}$/.test(String(id||""));
-  const drivePreview=id=>"https://drive.google.com/file/d/"+id+"/preview";
+  const driveFile=id=>"https://drive.google.com/file/d/"+id+"/view";
   const driveThumbnail=id=>"https://drive.google.com/thumbnail?id="+encodeURIComponent(id)+"&sz=w1600";
   function clearMedia(){
     generation++;clearTimeout(loadTimer);
@@ -104,11 +104,15 @@
     loadTimer=setTimeout(()=>{if(current===generation)setStatus("Still loading. Check your connection or retry.",true)},12000);
   }
   function finishLoad(message="",retry=false){clearTimeout(loadTimer);videoArea.setAttribute("aria-busy","false");setStatus(message,retry)}
-  function unavailable(message){
+  function unavailable(message, original){
     videoArea.replaceChildren();
     const empty=document.createElement("div");empty.className="empty-video";
     const strong=document.createElement("strong");strong.textContent=message;empty.append(strong);videoArea.append(empty);
     finishLoad("This media could not be displayed.",true);
+    if(original){
+      const actions=document.createElement("div");actions.className="native-fallback-actions";
+      link(actions,"Open in Google Drive",original);videoArea.append(actions);
+    }
   }
   function showFrame(m,src,isPhoto=false){
     videoArea.replaceChildren();
@@ -230,7 +234,7 @@
     if(retryLocal){
       const retry=document.createElement("button");retry.type="button";retry.textContent="Retry";retry.addEventListener("click",()=>renderMedia(m));actions.append(retry);
     }
-    link(actions,"Open in Google Drive",drivePreview(m.id).replace(/preview$/,"view"));
+    link(actions,"Open in Google Drive",driveFile(m.id));
     warning.append(title,detail,actions);videoArea.append(warning);finishLoad();
   }
   function renderMedia(m){
@@ -254,7 +258,7 @@
       driveVideoFallback(m);return;
     }
     if(m.type==="drive-image"&&validDriveId(m.id)){
-      showImage(m,driveThumbnail(m.id),()=>showFrame(m,drivePreview(m.id),true));return;
+      showImage(m,driveThumbnail(m.id),()=>unavailable("Photo unavailable here",driveFile(m.id)));return;
     }
     if((m.type==="youtube"&&/^[A-Za-z0-9_-]{11}$/.test(m.id))||(m.type==="vimeo"&&/^[0-9]+$/.test(m.id))){
       showFrame(m,m.type==="youtube"?"https://www.youtube-nocookie.com/embed/"+m.id+"?playsinline=1":"https://player.vimeo.com/video/"+m.id);return;
@@ -267,8 +271,8 @@
     $("dialog-title").textContent=p.title;$("dialog-category").textContent=p.category;$("dialog-description").textContent=p.description;
     tagNodes($("dialog-tags"),p.tags);
     const tabs=$("video-tabs");tabs.replaceChildren();$("dialog-links").replaceChildren();mediaCaption.replaceChildren();clearMedia();
-    // Preserve non-Drive project links, without any Drive folder or original-file buttons.
-    (p.links||[]).filter(l=>{try{return !/(^|\.)drive\.google\.com$/i.test(new URL(l.url).hostname)}catch{return false}}).forEach(l=>link($("dialog-links"),l.title,l.url));
+    (p.links||[]).forEach(l=>link($("dialog-links"),l.title,l.url));
+    link($("dialog-links"),"Open project folder in Google Drive",p.folder);
     const media=getMedia(p);mediaCount=media.length;$("gallery-count").textContent=mediaSummary(media);
     const focusTab=i=>{
       const tab=tabs.children[i];if(!tab)return;
