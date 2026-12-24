@@ -86,7 +86,6 @@
   function link(container,label,url){const u=safeUrl(url);if(!u)return;const a=document.createElement("a");a.textContent=label;a.href=u;a.target="_blank";a.rel="noopener noreferrer";container.append(a);return a}
   const validDriveId=id=>/^[A-Za-z0-9_-]{10,}$/.test(String(id||""));
   const drivePreview=id=>"https://drive.google.com/file/d/"+id+"/preview";
-  const driveStream=id=>"https://drive.usercontent.google.com/download?id="+encodeURIComponent(id)+"&export=download&confirm=t";
   const driveThumbnail=id=>"https://drive.google.com/thumbnail?id="+encodeURIComponent(id)+"&sz=w1600";
   function clearMedia(){
     generation++;clearTimeout(loadTimer);
@@ -219,25 +218,27 @@
     video.addEventListener("error",fail,{once:true});
     video.src=src;sync();
   }
-  function driveVideoFallback(m){
+  function driveVideoFallback(m, retryLocal=false){
     clearMedia();selectedMedia=m;
     const warning=document.createElement("div");warning.className="native-unavailable";
-    const title=document.createElement("strong");title.textContent="Direct video unavailable";
-    const detail=document.createElement("p");detail.textContent="Google Drive did not provide a playable video stream. Try again, or use the Drive preview (its own on-screen controls may appear).";
+    const title=document.createElement("strong");title.textContent="Video unavailable here";
+    const detail=document.createElement("p");
+    detail.textContent=retryLocal
+      ?"The hosted video could not load. Retry it or open the original in Google Drive."
+      :"This clip is still hosted on Google Drive. Open it there to view it if you have access.";
     const actions=document.createElement("div");actions.className="native-fallback-actions";
-    const retry=document.createElement("button");retry.type="button";retry.textContent="Retry";retry.addEventListener("click",()=>renderMedia(m));
-    const preview=document.createElement("button");preview.type="button";preview.textContent="Use Drive preview";preview.addEventListener("click",()=>{clearMedia();selectedMedia=m;showFrame(m,drivePreview(m.id),false)});
-    actions.append(retry,preview);warning.append(title,detail,actions);videoArea.append(warning);finishLoad();
+    if(retryLocal){
+      const retry=document.createElement("button");retry.type="button";retry.textContent="Retry";retry.addEventListener("click",()=>renderMedia(m));actions.append(retry);
+    }
+    link(actions,"Open in Google Drive",drivePreview(m.id).replace(/preview$/,"view"));
+    warning.append(title,detail,actions);videoArea.append(warning);finishLoad();
   }
   function renderMedia(m){
     clearMedia();selectedMedia=m;
     const src=localSrc(m);
-    const driveVideo=m.type==="drive-video"&&validDriveId(m.id);
-    // Real video files first; try the public Drive content URL when no local file exists.
-    // If Drive refuses the stream, do not pretend to control a cross-origin iframe.
-    if(driveVideo){
-      if(src)showNativeVideo(m,src,()=>{clearMedia();selectedMedia=m;showNativeVideo(m,driveStream(m.id),()=>driveVideoFallback(m))});
-      else showNativeVideo(m,driveStream(m.id),()=>driveVideoFallback(m));
+    if(m.type==="drive-video"&&validDriveId(m.id)){
+      if(src)showNativeVideo(m,src,()=>driveVideoFallback(m,true));
+      else driveVideoFallback(m);
       return;
     }
     if(src){

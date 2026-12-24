@@ -284,7 +284,7 @@ body.project-dialog-open{overflow:hidden;overscroll-behavior:none}
 .native-unavailable strong{font-size:18px}
 .native-unavailable p{font-size:14px;color:#d8cfee;margin:9px 0 15px}
 .native-fallback-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
-.native-fallback-actions button{padding:10px 14px;border-radius:999px;border:1px solid #7768be;background:#493c8d;color:#fff;min-height:44px;font-weight:700}
+.native-fallback-actions :is(button,a){display:inline-flex;align-items:center;text-decoration:none;padding:10px 14px;border-radius:999px;border:1px solid #7768be;background:#493c8d;color:#fff;min-height:44px;font-weight:700}
 #video-area .native-player:fullscreen{background:#100e28;display:flex;width:100%;height:100%;justify-content:center}
 #video-area .native-player:fullscreen .native-stage{flex:1;min-height:0}
 #video-area .native-player:fullscreen video{max-height:100%;max-width:100%;width:100%;height:100%;aspect-ratio:auto}
