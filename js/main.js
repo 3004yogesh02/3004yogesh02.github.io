@@ -86,9 +86,11 @@
   function link(container,label,url){const u=safeUrl(url);if(!u)return;const a=document.createElement("a");a.textContent=label;a.href=u;a.target="_blank";a.rel="noopener noreferrer";container.append(a);return a}
   const validDriveId=id=>/^[A-Za-z0-9_-]{10,}$/.test(String(id||""));
   const drivePreview=id=>"https://drive.google.com/file/d/"+id+"/preview";
+  const driveStream=id=>"https://drive.usercontent.google.com/download?id="+encodeURIComponent(id)+"&export=download&confirm=t";
   const driveThumbnail=id=>"https://drive.google.com/thumbnail?id="+encodeURIComponent(id)+"&sz=w1600";
   function clearMedia(){
     generation++;clearTimeout(loadTimer);
+    if(document.fullscreenElement && videoArea.contains(document.fullscreenElement))document.exitFullscreen?.().catch(()=>{});
     videoArea.querySelectorAll("video").forEach(v=>{v.pause();v.removeAttribute("src");v.load()});
     videoArea.replaceChildren();videoArea.className="";videoArea.setAttribute("aria-busy","false");mediaStatus.replaceChildren();
   }
@@ -134,25 +136,110 @@
   function showNativeVideo(m,src,onError){
     const video=document.createElement("video");
     const auto=!reduceMotion.matches&&!document.body.classList.contains("motion-paused");
-    video.controls=true;video.muted=true;video.defaultMuted=true;video.loop=true;
-    video.playsInline=true;video.setAttribute("playsinline","");video.setAttribute("webkit-playsinline","");video.preload="metadata";video.autoplay=auto;
+    // The video contains no browser controls, and remains inline on mobile.
+    video.controls=false;video.muted=true;video.defaultMuted=true;video.loop=true;
+    video.playsInline=true;video.setAttribute("playsinline","");video.setAttribute("webkit-playsinline","");
+    video.disablePictureInPicture=true;video.disableRemotePlayback=true;
+    video.setAttribute("disableremoteplayback","");video.preload="metadata";
     video.title=m.title||"Project video";video.setAttribute("aria-label",video.title);
     if(safeUrl(m.poster,true))video.poster=m.poster;
+    const player=document.createElement("div");player.className="native-player";
+    const stage=document.createElement("div");stage.className="native-stage";stage.append(video);
+    const bar=document.createElement("div");bar.className="native-controls";bar.setAttribute("role","group");bar.setAttribute("aria-label","Video controls");
+    const timeline=document.createElement("div");timeline.className="native-timeline";
+    const time=document.createElement("span");time.className="native-time";time.textContent="0:00 / 0:00";
+    const seek=document.createElement("input");seek.type="range";seek.min=0;seek.max=1;seek.step=.01;seek.value=0;seek.disabled=true;seek.setAttribute("aria-label","Seek video");
+    timeline.append(seek,time);
+    const actions=document.createElement("div");actions.className="native-actions";
+    const button=(label,icon,handler)=>{
+      const el=document.createElement("button");el.type="button";el.className="native-button";el.title=label;el.setAttribute("aria-label",label);
+      el.innerHTML=icon;el.addEventListener("click",handler);return el;
+    };
+    const icon=(path)=>'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+path+'</svg>';
+    const playIcon=icon('<path d="M8 5l13 7-13 7z" fill="currentColor" stroke="none"/>');
+    const pauseIcon=icon('<path d="M9 5v14m6-14v14" stroke-width="4"/>');
+    const muteIcon=icon('<path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m0-6-6 6"/>');
+    const soundIcon=icon('<path d="M3 9h4l5-4v14l-5-4H3zM16 9a5 5 0 010 6m3-9a9 9 0 010 12"/>');
     const current=generation;const active=()=>current===generation&&videoArea.contains(video);
+    let failed=false, seeking=false, loadingTimer;
+    const play=button("Play video",playIcon,()=>{
+      if(video.paused||video.ended)video.play().catch(()=>{if(active()&&!failed)setStatus("Playback is blocked or still loading. Try again.",true)});
+      else video.pause();
+    });
+    play.classList.add("native-play");
+    const jump=delta=>{if(Number.isFinite(video.duration))video.currentTime=Math.max(0,Math.min(video.duration,video.currentTime+delta))};
+    const back=button("Back 10 seconds",'<span aria-hidden="true">↶10</span>',()=>jump(-10));
+    const forward=button("Forward 10 seconds",'<span aria-hidden="true">10↷</span>',()=>jump(10));
+    const mute=button("Unmute video",muteIcon,()=>{video.muted=!video.muted;if(!video.muted&&video.volume===0)video.volume=1});
+    const volume=document.createElement("input");volume.type="range";volume.className="native-volume";volume.min=0;volume.max=1;volume.step=.05;volume.value=1;volume.setAttribute("aria-label","Volume");
+    volume.addEventListener("input",()=>{video.volume=Number(volume.value);video.muted=video.volume===0});
+    const speed=document.createElement("select");speed.className="native-speed";speed.setAttribute("aria-label","Playback speed");
+    [.5,.75,1,1.25,1.5,2].forEach(n=>{const o=document.createElement("option");o.value=n;o.textContent=n+"×";o.selected=n===1;speed.append(o)});
+    speed.addEventListener("change",()=>{video.playbackRate=Number(speed.value)});
+    const full=button("Fullscreen player",icon('<path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/>'),()=>{
+      // Never use the native video fullscreen API: it would restore overlay controls.
+      if(document.fullscreenElement===player){document.exitFullscreen?.().catch(()=>{});return}
+      if(player.requestFullscreen)player.requestFullscreen().catch(()=>{if(active())setStatus("Fullscreen is unavailable in this browser.")});
+    });
+    full.hidden=!document.fullscreenEnabled||typeof player.requestFullscreen!=="function";
+    actions.append(play,back,forward,mute,volume,speed,full);
+    bar.append(timeline,actions);player.append(stage,bar);videoArea.append(player);
+    const format=t=>{t=Number.isFinite(t)?Math.max(0,Math.floor(t)):0;return Math.floor(t/60)+":"+String(t%60).padStart(2,"0")};
+    const sync=()=>{
+      if(!active())return;
+      const duration=video.duration;const ready=Number.isFinite(duration)&&duration>0;
+      seek.disabled=back.disabled=forward.disabled=!ready;
+      if(ready){seek.max=duration;if(!seeking)seek.value=video.currentTime}
+      time.textContent=format(seeking?Number(seek.value):video.currentTime)+" / "+format(duration);
+      seek.setAttribute("aria-valuetext",time.textContent);
+      const paused=video.paused||video.ended;
+      const playLabel=paused?"Play video":"Pause video";
+      if(play.title!==playLabel){play.innerHTML=paused?playIcon:pauseIcon;play.title=playLabel;play.setAttribute("aria-label",playLabel)}
+      const muted=video.muted||video.volume===0;
+      const muteLabel=muted?"Unmute video":"Mute video";
+      if(mute.title!==muteLabel){mute.innerHTML=muted?muteIcon:soundIcon;mute.title=muteLabel;mute.setAttribute("aria-label",muteLabel)}
+      volume.value=video.volume;
+      if(document.fullscreenElement===player){full.title="Exit fullscreen";full.setAttribute("aria-label",full.title)}else{full.title="Fullscreen player";full.setAttribute("aria-label",full.title)}
+    };
+    seek.addEventListener("input",()=>{seeking=true;sync()});
+    seek.addEventListener("change",()=>{seeking=false;jump(Number(seek.value)-video.currentTime);sync()});
+    seek.addEventListener("pointercancel",()=>{seeking=false;sync()});
+    ["timeupdate","durationchange","play","pause","ended","volumechange","ratechange","seeked"].forEach(event=>video.addEventListener(event,sync));
+    player.addEventListener("fullscreenchange",sync);
+    const fail=()=>{if(!active()||failed)return;failed=true;clearTimeout(loadingTimer);onError()};
     beginLoad("Loading video…");
+    loadingTimer=setTimeout(()=>{if(active()&&video.readyState<1)fail()},18000);
     video.addEventListener("loadedmetadata",()=>{
       if(!active())return;
+      clearTimeout(loadingTimer);
       if(video.videoWidth&&video.videoHeight)video.style.setProperty("--media-ratio",video.videoWidth+" / "+video.videoHeight);
-      finishLoad();
+      finishLoad();sync();
       if(auto&&dialog.open)video.play().catch(()=>{});
     },{once:true});
-    video.addEventListener("error",()=>{if(active())onError()},{once:true});
-    videoArea.append(video);video.src=src;
+    video.addEventListener("error",fail,{once:true});
+    video.src=src;sync();
+  }
+  function driveVideoFallback(m){
+    clearMedia();selectedMedia=m;
+    const warning=document.createElement("div");warning.className="native-unavailable";
+    const title=document.createElement("strong");title.textContent="Direct video unavailable";
+    const detail=document.createElement("p");detail.textContent="Google Drive did not provide a playable video stream. Try again, or use the Drive preview (its own on-screen controls may appear).";
+    const actions=document.createElement("div");actions.className="native-fallback-actions";
+    const retry=document.createElement("button");retry.type="button";retry.textContent="Retry";retry.addEventListener("click",()=>renderMedia(m));
+    const preview=document.createElement("button");preview.type="button";preview.textContent="Use Drive preview";preview.addEventListener("click",()=>{clearMedia();selectedMedia=m;showFrame(m,drivePreview(m.id),false)});
+    actions.append(retry,preview);warning.append(title,detail,actions);videoArea.append(warning);finishLoad();
   }
   function renderMedia(m){
     clearMedia();selectedMedia=m;
     const src=localSrc(m);
-    // Native files are always the first choice; a remote preview is a last resort.
+    const driveVideo=m.type==="drive-video"&&validDriveId(m.id);
+    // Real video files first; try the public Drive content URL when no local file exists.
+    // If Drive refuses the stream, do not pretend to control a cross-origin iframe.
+    if(driveVideo){
+      if(src)showNativeVideo(m,src,()=>{clearMedia();selectedMedia=m;showNativeVideo(m,driveStream(m.id),()=>driveVideoFallback(m))});
+      else showNativeVideo(m,driveStream(m.id),()=>driveVideoFallback(m));
+      return;
+    }
     if(src){
       const fallback=()=>{clearMedia();showMediaFallback(m)};
       if(isImage(m))showImage(m,src,fallback);
@@ -163,7 +250,7 @@
   }
   function showMediaFallback(m){
     if(m.type==="drive-video"&&validDriveId(m.id)){
-      showFrame(m,drivePreview(m.id),false);return;
+      driveVideoFallback(m);return;
     }
     if(m.type==="drive-image"&&validDriveId(m.id)){
       showImage(m,driveThumbnail(m.id),()=>showFrame(m,drivePreview(m.id),true));return;
@@ -215,7 +302,7 @@
   }
   $("close-dialog").addEventListener("click",()=>dialog.close());
   dialog.addEventListener("click",e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}});
-  dialog.addEventListener("keydown",e=>{if(e.target.matches("video,iframe,input,textarea")||e.altKey||e.ctrlKey||e.metaKey)return;
+  dialog.addEventListener("keydown",e=>{if(e.target.closest(".native-controls")||e.target.matches("video,iframe,input,textarea,select")||e.altKey||e.ctrlKey||e.metaKey)return;
     if(e.key==="ArrowLeft"&&selectedIndex>0){e.preventDefault();selectMedia?.(selectedIndex-1)}
     if(e.key==="ArrowRight"&&selectedIndex<mediaCount-1){e.preventDefault();selectMedia?.(selectedIndex+1)}
   });

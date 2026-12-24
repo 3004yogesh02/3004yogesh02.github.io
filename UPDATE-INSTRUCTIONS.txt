@@ -1,0 +1,31 @@
+YOGESH GIRI PORTFOLIO - V10 EXTERNAL VIDEO CONTROLS
+
+1. Copy the contents of this ZIP into the existing GitHub Pages repository
+   (the folder containing index.html). Allow files to be overwritten.
+   Do not remove any other files. This update does not overwrite your generated
+   js/media-local.js or existing assets, project descriptions, or bird artwork.
+2. IMPORTANT: The current Drive preview links are embedded third-party players.
+   The website cannot remove their overlay. V10 first tries a genuine MP4 source
+   already imported in your repo, then tries the public Drive content endpoint.
+   In testing that endpoint failed for both Biped clips. If it fails the gallery
+   offers an explicit Drive preview fallback, which still has Drive's overlay.
+3. To fix every video, obtain the original project files:
+   Open your shared Drive folder and download the complete Projects folder as ZIP.
+   You can send that ZIP to ChatGPT to prepare a complete ready-to-push media bundle.
+   Alternatively, on Windows install Python 3 and FFmpeg (both ffmpeg and ffprobe
+   must be on PATH), then drag your Drive ZIP onto IMPORT-MEDIA.bat.
+   It converts the 22 videos to streaming-compatible MP4 (H.264/AAC, fast start)
+   and 25 images to efficient JPEG files, stores them in assets, and writes the
+   media map automatically. It leaves the original files alone.
+   If Drive splits the download into multiple ZIPs, run the importer for each
+   ZIP separately. Existing valid imported files are retained.
+   On Linux/macOS: python3 import-media.py /path/to/Projects.zip
+4. Open GitHub Desktop, review the changed files, commit, then Push origin.
+   Wait for GitHub Pages deployment, then hard-refresh (Ctrl+F5) on your laptop.
+   On your phone, clear the cached page or reload in a private tab.
+
+The new player's controls are always below the video: play/pause, seek,
+10-second skips, mute, speed, and wrapper fullscreen where supported.
+No browser-provided native controls are enabled. Autoplay is muted.
+Tested with a local test MP4 in a 390px-wide browser viewport; real phone
+testing and direct playback of the original files depend on importing them.
